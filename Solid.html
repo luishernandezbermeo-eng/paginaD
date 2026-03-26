@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Principio D - Inversión de Dependencias</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 860px;
+      margin: 40px auto;
+      padding: 0 20px;
+      color: #222;
+      line-height: 1.6;
+    }
+    h1 { color: #2c3e50; border-bottom: 2px solid #2c3e50; padding-bottom: 8px; }
+    h2 { color: #34495e; margin-top: 36px; }
+    .definition {
+      border-left: 4px;
+      padding: 14px 18px;
+      margin: 16px 0;
+    }
+    .analogy {
+      border-left: 4px;
+      padding: 14px 18px;
+      margin: 16px 0;
+    }
+    .code-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .code-label {
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    pre {
+      background: #f5f5f5;
+      padding: 16px;
+      font-size: 13px;
+      overflow-x: auto;
+      margin: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+    th { color: #2c3e50; padding: 10px 14px; text-align: left; border-bottom: 2px solid #2c3e50; }
+    td { padding: 10px 14px; border-bottom: 1px solid #ddd; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    @media (max-width: 600px) { .code-pair { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+ 
+  <h1>D — Principio de Inversión de Dependencias</h1>
+  <p><em>Dependency Inversion Principle (DIP) — Principios SOLID</em></p>
+ 
+  <h2>1. Definición</h2>
+  <div class="definition">
+    <p><strong>A.</strong> Los módulos de alto nivel no deben depender de los módulos de bajo nivel. 
+    Ambos deben depender de abstracciones.</p>
+    <p><strong>B.</strong> Las abstracciones no deben depender de los detalles. Los detalles deben depender de las abstracciones.</p>
+  </div>
+ 
+  <h2>2. Explicación</h2>
+  <p>
+    Normalmente, una clase de alto nivel crea directamente objetos de clases de bajo nivel (bases de datos, servicios, APIs).
+    Si esa clase concreta cambia, todo lo que depende de ella se rompe.
+  </p>
+  <p>
+    El DIP dice: no dependas de la clase concreta, depende de una interfaz o clase abstracta.
+    Así puedes cambiar la implementación sin tocar la lógica de negocio.
+  </p>
+  <div class="analogy">
+    <strong>Analogía:</strong> Un televisor no está conectado directamente a la planta eléctrica.
+    Usa un enchufe estándar (la abstracción). No importa qué empresa genere la electricidad,
+    el televisor funciona igual. Si cambias de compañía, no modificas el televisor.
+  </div>
+ 
+  <h2>3. Ejemplo en código (JavaScript)</h2>
+  <p>Un servicio de notificaciones que necesita enviar mensajes:</p>
+ 
+  <div class="code-pair">
+    <div>
+      <div class="code-label"> Sin DIP — Mal</div>
+      <pre>
+class EmailSender {
+  send(msg) {
+    console.log("Email: " + msg);
+  }
+}
+ 
+class NotificationService {
+  constructor() {
+    //  Acoplado a EmailSender
+    this.sender = new EmailSender();
+  }
+  notify(msg) {
+    this.sender.send(msg);
+  }
+}
+ 
+// Si quiero SMS, tengo que
+// modificar NotificationService</pre>
+    </div>
+ 
+    <div>
+      <div class="code-label"> Con DIP — Bien</div>
+      <pre>
+// Abstracción
+class IMessageSender {
+  send(msg) { throw new Error("Implementar"); }
+}
+ 
+class EmailSender extends IMessageSender {
+  send(msg) { console.log("Email: " + msg); }
+}
+class SmsSender extends IMessageSender {
+  send(msg) { console.log("SMS: " + msg); }
+}
+ 
+// Depende de la abstracción
+class NotificationService {
+  constructor(sender) {
+    this.sender = sender; // inyectado
+  }
+  notify(msg) {
+    this.sender.send(msg);
+  }
+}
+ 
+const svc = new NotificationService(
+  new SmsSender() // o new EmailSender()
+);</pre>
+    </div>
+  </div>
+ 
+  <h2>4. Buenas prácticas y errores comunes</h2>
+  <table>
+    <tr>
+      <th> Buenas prácticas</th>
+      <th> Errores comunes</th>
+    </tr>
+    <tr>
+      <td>Usar interfaces o clases abstractas para las dependencias</td>
+      <td>Instanciar dependencias con <code>new</code> dentro de la clase</td>
+    </tr>
+    <tr>
+      <td>Inyectar dependencias por constructor</td>
+      <td>Usar if/else para elegir implementación internamente</td>
+    </tr>
+    <tr>
+      <td>Usar mocks en pruebas unitarias</td>
+      <td>Acoplar la lógica de negocio a frameworks específicos</td>
+    </tr>
+    <tr>
+      <td>Mantener las interfaces simples y enfocadas</td>
+      <td>Ignorar el principio porque "solo hay una implementación hoy"</td>
+    </tr>
+  </table>
+ 
+  <h2>5. Resumen</h2>
+  <ul>
+    <li>Los módulos de alto nivel no deben conocer los detalles de bajo nivel.</li>
+    <li>Ambos se comunican a través de abstracciones(interfaces).</li>
+    <li>Esto hace el código flexible, testeable y fácil de mantener.</li>
+    <li>El patrón más común para aplicarlo es la Inyección de Dependencias (DI).</li>
+  </ul>
+ 
+</body>
+</html>
